@@ -13,8 +13,7 @@ jobs:
 
       - name: Select Xcode
         run: |
-          ls /Applications | grep Xcode
-          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
           xcodebuild -version
 
       - name: Setup Node
