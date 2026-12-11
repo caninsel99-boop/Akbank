@@ -8,19 +8,11 @@ jobs:
     runs-on: macos-15-intel
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Available Xcode Versions
+        run: ls -d /Applications/Xcode*.app
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Expo Check
-        run: npx expo-doctor
-
-      - name: Xcode Check
+      - name: Current Xcode
         run: xcodebuild -version
+
+      - name: Available SDKs
+        run: xcodebuild -showsdks
