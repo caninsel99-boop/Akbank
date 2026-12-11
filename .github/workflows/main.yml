@@ -1,20 +1,15 @@
-name: iOS Demo Check
+name: iOS IPA Build
 
 on:
   workflow_dispatch:
 
 jobs:
-  check:
-    runs-on: macos-15-intel
+  build:
+    runs-on: macos-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
-          xcodebuild -version
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -24,35 +19,40 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Expo Check
-        run: npx expo-doctor
-
-      - name: Generate iOS Demo Project
-        run: npx expo prebuild --platform ios --no-install
+      - name: Generate iOS Project
+        run: npx expo prebuild --platform ios --clean --no-install
 
       - name: Install CocoaPods
         run: |
           cd ios
           pod install
 
-      - name: List Xcode Projects
-        run: |
-          ls -la ios
-          find ios -maxdepth 1 -name "*.xcworkspace"
-
-      - name: List Build Schemes
+      - name: Build iOS Release
         run: |
           WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
-          xcodebuild -workspace "$WORKSPACE" -list
 
-      - name: Build iOS Release Demo
-        run: |
-          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
           xcodebuild \
             -workspace "$WORKSPACE" \
             -scheme Akbank \
             -configuration Release \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             build
+
+      - name: Create IPA
+        run: |
+          mkdir -p Payload
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP"
+          cp -R "$APP" Payload/
+          zip -qr Akbank.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Akbank-IPA
+          path: Akbank.ipa
+          if-no-files-found: error
