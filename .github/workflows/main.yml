@@ -29,3 +29,12 @@ jobs:
 
       - name: Generate iOS Demo Project
         run: npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods
+        run: |
+          cd ios
+          pod install
+
+      - name: List Xcode Projects
+        run: |
+          ls -la ios
+          find ios -maxdepth 1 -name "*.xcworkspace"
