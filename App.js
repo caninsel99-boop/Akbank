@@ -356,7 +356,7 @@ const basHarfler = (
     } catch { Alert.alert("Depolama", "Kayıt saklanamadı."); return false; }
   };
   const [pdfGizli, setPdfGizli] = useState(false);
-  const bosOyunFormu = () => ({ name: "EFT BANKALAR ARASI HESABA HAVALE", gonderen: "", alici: "", aliciAdi: "", tutar: "", kurum: "", kurum2: "", date: new Date().toLocaleDateString("tr-TR"), saat: new Date().toLocaleTimeString("tr-TR"), referans: "", kanal: "DİREKTMOBİL", type: "in", kesinti: "none" });
+  const bosOyunFormu = () => ({ name: "EFT BANKALAR ARASI HESABA HAVALE", gonderen: "", monopolyKart: "", alici: "", aliciAdi: "", tutar: "", kurum: "", kurum2: "", date: new Date().toLocaleDateString("tr-TR"), saat: new Date().toLocaleTimeString("tr-TR"), referans: "", oyunReferans: "", kanal: "DİREKTMOBİL", type: "in", kesinti: "none" });
   const [oyunFormu, setOyunFormu] = useState(bosOyunFormu);
   const [formPdf, setFormPdf] = useState(null);
   const [duzenlenenId, setDuzenlenenId] = useState(null);
@@ -384,6 +384,7 @@ const basHarfler = (
   const oyunDuzenle = kayit => {
     const form = bosOyunFormu();
     Object.keys(form).forEach(k => { if (kayit[k] != null) form[k] = String(kayit[k]); });
+    form.monopolyKart = String(form.monopolyKart || "").replace(/^MONOPOLY-/, "").slice(0, 40);
     form.gonderen = String(form.gonderen || "").split("-")[0];
     if (!kayit.aliciAdi) form.aliciAdi = kayit.other || "";
     if (!kayit.saat) form.saat = kayit.id > 100000000000 ? new Date(kayit.id).toTimeString().slice(0,8) : "00:00:00";
@@ -409,7 +410,7 @@ const basHarfler = (
     } catch { Alert.alert("PDF", "Dosya seçilemedi."); }
   };
   const oyunIslemiEkle = () => {
-    const f = { ...oyunFormu, iban: hesapAyar.sanal, alici: hesapAyar.sanal, name: "EFT BANKALAR ARASI HESABA HAVALE", kanal: "DİREKTMOBİL", gonderen: oyunFormu.gonderen.trim() ? oyunFormu.gonderen.trim().split("-")[0] + "-" + String(hesapAyar.numara).split("-").pop() : "" };
+    const f = { ...oyunFormu, monopolyKart: oyunFormu.monopolyKart ? "" + oyunFormu.monopolyKart.trim().slice(0, 40) : "", iban: hesapAyar.sanal, alici: hesapAyar.sanal, name: "EFT BANKALAR ARASI HESABA HAVALE", kanal: "DİREKTMOBİL", gonderen: oyunFormu.gonderen.trim() ? oyunFormu.gonderen.trim().split("-")[0] + "-" + String(hesapAyar.numara).split("-").pop() : "" };
     const metin = f.tutar.trim();
     const miktar = Number(metin.includes(",") ? metin.replace(/\./g, "").replace(",", ".") : metin);
     const tarihEslesme = f.date.trim().match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);
@@ -1712,7 +1713,7 @@ onPress={() => {
       style={{ transform: [{ scale: 1.5 }] }}
     />
   </View>
-)}
+)}3
       {/* HESAPLAR */}
       {sayfa === "accounts" && (
         <>
@@ -1894,7 +1895,10 @@ onPress={() => {
               <View style={{ paddingHorizontal: 18 }}>
                 {gorunen.map(islem => <View key={islem.id} style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: "#DADCE1", paddingVertical: 16 }}>
                   <TouchableOpacity onPress={() => { setSeciliIslem(islem); git("receipt"); }} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                    <View style={{ flex: 1 }}><Text numberOfLines={1} ellipsizeMode="tail" style={{ color: KOYU, fontSize: 13, fontFamily: fontlarHazir ? "Poppins_500Medium" : undefined }}>{oyunHareketAdi(islem)}</Text><HareketYazi style={{ color: GRI, fontSize: 12, marginTop: 7 }}>{islem.date}{islem.saat ? " • " + islem.saat : ""}</HareketYazi></View>
+                    <View style={{ flex: 1 }}><Text numberOfLines={1} ellipsizeMode="tail" style={{ color: KOYU, fontSize: 13, fontFamily: fontlarHazir ? "Poppins_500Medium" : undefined }}>{(islem.monopolyKart || "Oyun kartı belirtilmedi") +
+  (islem.kurum2?.trim() ? " - " + islem.kurum2.trim() : "") +
+  (islem.kesintiTuru === "Komisyon" ? " - Komisyon" :
+   islem.kesintiTuru === "Vergi" ? " - Vergi (BSMV)" : "")}</Text><HareketYazi style={{ color: GRI, fontSize: 12, marginTop: 7 }}>{islem.date}{islem.saat ? " • " + islem.saat : ""}</HareketYazi></View>
                     <View style={{ alignItems: "flex-end" }}><HareketYazi style={{ color: islem.amount < 0 ? KIRMIZI : KOYU, fontSize: 14, fontWeight: "500" }}>{paraYaz(islem.amount)}</HareketYazi><HareketYazi style={{ color: GRI, fontSize: 12, marginTop: 7 }}>{paraYaz(islem.kalan)}</HareketYazi></View>
                   </TouchableOpacity>
                   {islem.amount < 0 && !islem.kesintiTuru && <TouchableOpacity onPress={() => { setAlici(islem.other); setTutar(String(Math.abs(islem.amount)).replace(".", ",")); setAciklama(islem.name); git("transfer"); }} style={{ alignSelf: "flex-start", borderWidth: 2, borderColor: "#A5A8AF", borderRadius: 20, paddingHorizontal: 17, paddingVertical: 7, marginTop: 12 }}><HareketYazi style={{ fontSize: 12 }}>Tekrarla</HareketYazi></TouchableOpacity>}
@@ -1915,9 +1919,9 @@ onPress={() => {
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
               {[["in", "Gelen"], ["out", "Giden"]].map(([tip, ad]) => <TouchableOpacity key={tip} onPress={() => formDegistir("type", tip)} style={{ flex: 1, padding: 13, borderRadius: 12, borderWidth: 1, borderColor: KIRMIZI, backgroundColor: oyunFormu.type === tip ? KIRMIZI : "white", alignItems: "center" }}><Yazi style={{ color: oyunFormu.type === tip ? "white" : KIRMIZI }}>{ad}</Yazi></TouchableOpacity>)}
             </View>
-            {[["name", "İşlem adı"], ["gonderen", "gönderen"], ["iban", "iban"], ["aliciAdi", "alıcı adı"], ["tutar", "tutarı"], ["kurum", "banka"], ["kurum2", "Banka 2"], ["date", "Tarih (GG.AA.YYYY)"], ["saat", "Saat (SS:DD:SS)"], ["referans", "dekont no"], ["kanal", "işlem kanalı"]].map(([alan, ad]) => <View key={alan} style={{ marginBottom: 12 }}>
+            {[["name", "İşlem adı"], ["gonderen", "gönderen"], ["monopolyKart", "Monopoly kart numarası"], ["aliciAdi", "alıcı adı"], ["tutar", "tutarı"], ["kurum", "banka"], ["kurum2", "Banka 2"], ["date", "Tarih (GG.AA.YYYY)"], ["saat", "Saat (SS:DD:SS)"], ["oyunReferans", "Oyun referans numarası"], ["referans", "dekont no"], ["kanal", "işlem kanalı"]].map(([alan, ad]) => <View key={alan} style={{ marginBottom: 12 }}>
               <Yazi style={{ fontSize: 14, marginBottom: 5 }}>{ad}</Yazi>
-              <TextInput value={alan === "name" ? "EFT BANKALAR ARASI HESABA HAVALE" : alan === "kanal" ? "DİREKTMOBİL" : alan === "iban" ? hesapAyar.sanal : oyunFormu[alan]} editable={alan !== "name" && alan !== "kanal" && alan !== "iban"} onChangeText={v => formDegistir(alan,v)} placeholder={alan === "gonderen" ? "Sanal önek (örn. 6969)" : undefined} keyboardType={alan === "tutar" ? "decimal-pad" : "default"} style={{ backgroundColor: "white", borderWidth: 1, borderColor: "#DADCE1", borderRadius: 9, padding: 12, color: KOYU, fontSize: 15 }} />
+              <TextInput value={alan === "name" ? "EFT BANKALAR ARASI HESABA HAVALE" : alan === "kanal" ? "DİREKTMOBİL" : (oyunFormu[alan] ?? "")} editable={alan !== "name" && alan !== "kanal"} onChangeText={v => formDegistir(alan, alan === "monopolyKart" ? v.slice(0, 40) : v)} placeholder={alan === "gonderen" ? "Sanal önek (örn. 6969)" : undefined} maxLength={alan === "monopolyKart" ? 40 : undefined} keyboardType={alan === "tutar" ? "decimal-pad" : "default"} style={{ backgroundColor: "white", borderWidth: 1, borderColor: "#DADCE1", borderRadius: 9, padding: 12, color: KOYU, fontSize: 15 }} />
               {alan === "gonderen" && <Yazi style={{ color: GRI, fontSize: 12, marginTop: 4 }}>Sanal hesap: {oyunFormu.gonderen.trim() ? oyunFormu.gonderen.trim().split("-")[0] + "-" : ""}{String(hesapAyar.numara).split("-").pop()}</Yazi>}
             </View>)}
             {oyunFormu.type === "out" && <View style={{marginBottom:16}}>
@@ -2082,10 +2086,12 @@ onPress={() => {
         const alanlar = seciliIslem.oyunKaydi ? [
           ["İŞLEM ADI", seciliIslem.name],
           ["GÖNDEREN", seciliIslem.gonderen],
-          ["SALICI", seciliIslem.alici],
-          ["ALICI ADI", seciliIslem.aliciAdi],
+          ["GÖNDEREN ADI", kullanici.ad],
+          ["ALICI", seciliIslem.aliciAdi],
+          ["ALICI ADI", seciliIslem.monopolyKart || "—"],
           ["TUTAR", paraYaz(seciliIslem.toplamTutar ?? Math.abs(seciliIslem.amount))],
           ["BANKA ADI", seciliIslem.kurum],
+          ["REFERANS NUMARASI", seciliIslem.oyunReferans || "-"],
           ["TARİH", seciliIslem.date],
           ["SAAT", seciliIslem.saat],
           ["DEKONT NO", "" + (seciliIslem.referans || seciliIslem.id)],
