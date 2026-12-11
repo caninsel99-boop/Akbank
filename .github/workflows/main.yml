@@ -8,11 +8,24 @@ jobs:
     runs-on: macos-15-intel
 
     steps:
-      - name: Available Xcode Versions
-        run: ls -d /Applications/Xcode*.app
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Current Xcode
-        run: xcodebuild -version
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
 
-      - name: Available SDKs
-        run: xcodebuild -showsdks
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Expo Check
+        run: npx expo-doctor
+
+      - name: Generate iOS Demo Project
+        run: npx expo prebuild --platform ios --no-install
